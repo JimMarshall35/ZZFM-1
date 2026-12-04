@@ -1,3 +1,15 @@
+/*
+    ZZFXSynth.c
+
+    A layer that implements a synth using the zzfx dsp code.
+    It hard codes the signature of the fm1-base render function and a 24bit 
+    integer sample type but other than that is platform agnostic.
+
+    - Call ZZ_Render in your fm1-base derivered app's app_render
+    - Call ZZ_IncrementSoundField to change the sound fields from knob input, change the increment
+        value with ZZ_SetSoundFieldIncrement
+    - Call ZZ_Play to play a note
+*/
 #include "ZzfxSynth.h"
 #include <stdbool.h>
 #include <string.h>
@@ -262,7 +274,7 @@ void ZZ_IncrementWaveformKnob(int incr)
 {
     int v = (int)gCurrentSound.shape;
     v += incr;
-    WrapIndex(v, (int)NumWaveforms);
+    v = WrapIndex(v, (int)NumWaveforms);
     gCurrentSound.shape = (enum Waveform)v;
 }
 
