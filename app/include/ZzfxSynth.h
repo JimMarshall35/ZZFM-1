@@ -1,7 +1,7 @@
 #ifndef ZZFXSYNTH_H
 #define ZZFXSYNTH_H
 #include "IntTypes.h"
-#include <stdlib.h>
+//#include <stdlib.h>
 #include "ZzFX.h"
 
 struct ZZFXSound;

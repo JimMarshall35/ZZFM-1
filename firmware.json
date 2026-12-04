@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "id": "template",
+  "id": "zzfm-1",
   "name": "fm1-base",
-  "author": "Charles Vestal",
+  "author": "Jim Marshall",
   "license": "MPL-2.0",
   "tagline": "a starting point for FM-1 firmware",
-  "description": "The smallest complete firmware for the FM-1, made to be copied. The keys play a simple voice with velocity and pressure, your settings save, MIDI goes in and out over USB and Bluetooth and comes in over TRS, and it works with a screen reader.",
+  "description": "Based on a bad C port I made of https://killedbyapixel.github.io/ZzFX/ .",
   "tags": ["synth", "utility"],
   "install": "https://charlesvestal.github.io/fm1-base/install/",
   "site": "https://charlesvestal.github.io/fm1-base/",
@@ -14,5 +14,6 @@
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "companion"]
-  }
+  },
+  "credits": "Based on a bad C port i made of https://killedbyapixel.github.io/ZzFX/ ."
 }

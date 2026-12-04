@@ -12,7 +12,7 @@
 */
 #include "ZzfxSynth.h"
 #include <stdbool.h>
-#include <string.h>
+//#include <string.h>
 #include "ZzFX.h"
 #include "Pool.h"
 #include "plat.h"

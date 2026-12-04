@@ -1,11 +1,16 @@
 #include "ZzFX.h"
 
-#include <stdlib.h>
-#include <float.h>
+// todo: this should be included by default and only if its an fm-1 toolchain build
+#ifdef __EMSCRIPTEN__
+    // WASM / browser emulator
+    #include <stdlib.h>
+    #include <float.h>
 
-#include <string.h>
+    #include <string.h>
 
-#include "stdio.h"
+    #include "stdio.h"
+#endif
+
 #include "IntTypes.h"
 #include "fastmath.h"
 
@@ -98,9 +103,6 @@ static float fm_roundf(float num) {
 
 void ZzFX_Play(float* buffer, int numSamples, float sampleRate, struct ZzfxNoteState* state) 
 {
-    float minS = FLT_MAX;
-    float maxS = FLT_MIN;
-
     int i = 0;
 
     for (; state->onSample < state->length; state->onSample++) 
@@ -226,14 +228,6 @@ void ZzFX_Play(float* buffer, int numSamples, float sampleRate, struct ZzfxNoteS
                 state->jump = 1;
         }
 
-        if(state->s * state->volume > maxS)
-        {
-            maxS = state->s * state->volume;
-        }
-        if(state->s * state->volume < minS)
-        {
-            minS = state->s * state->volume;
-        }
 
         // write sample
         buffer[i] = state->s * state->volume;

@@ -6,7 +6,7 @@
  * played with velocity and pressure (lib/touch.h), shown on them. One of each thing the platform offers, kept short. Part of the unity build (device/unity.c, host/plat_host.c), after the platform:
  * gfx.c and announce.c are in scope. */
 #include "fastmath.h"
-#include <string.h>
+//#include <string.h>
 #include "Pool.c"
 #include "ZzFXSynth.c"
 
@@ -71,24 +71,6 @@ static void midi_in(void)                    /* audio interrupt: the packets tha
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    // uint32_t i;
-    // int32_t note = voice_note;
-    // float target = note >= 0 ? 0.25f * voice_vel : 0.0f;
-    // float inc = note >= 0 ? 440.0f * fm_exp2f((float)(note - 69) / 12.0f) / 44100.0f : 0.0f;
-    // float gain = (float)master_q12 / 4096.0f * 8300000.0f;   /* MASTER, read once a block */
-    // midi_in();
-    // for (i = 0; i < n; i++) {
-    //     float s;
-    //     voice_level += (target - voice_level) * 0.002f;          /* ~10 ms attack and release */
-    //     gain_now += (gain - gain_now) * 0.004f;                  /* ~5 ms: turning MASTER does not click */
-    //     voice_phase += inc;
-    //     if (voice_phase >= 1.0f)
-    //         voice_phase -= 1.0f;
-    //     s = set.wave ? 4.0f * fm_fabsf(voice_phase - 0.5f) - 1.0f : fm_sinf(voice_phase * 6.2831853f);
-    //     s *= voice_level * gain_now;
-    //     lr[2 * i] = (int32_t)s;
-    //     lr[2 * i + 1] = (int32_t)s;
-    // }
     ZZ_Render(lr, n, master_q12);
 }
 
@@ -412,33 +394,6 @@ static void input(void)
 
 void app_input_only(void) { input(); }
 
-static void cell(int32_t x, int32_t y, int32_t w, const char *s, int on)   /* a labelled box, lit when on */
-{
-    cv_rect(x, y, w, 18, on ? C_HI : C_LINE);
-    cv_text(x + (w - text_w(&FONT_XS, s)) / 2, y + 2, &FONT_XS, s, on ? C_BLACK : C_GRAY);
-}
-
-static int UI_BlitHeader()
-{
-    cv_begin(240, 32, C_BLACK);
-    char t[24];
-    enum ZZFXSoundField currentField = ZZ_GetKnobMappedField(gLastIncrementedKnob);
-    const char* name = ZZ_GetSoundFieldName(currentField);
-    const char* waveformName = ZZ_GetCurrentWaveShapeName();
-    int headerTextMarginx = 5, headerTextMarginy = 5;
-    cv_text(headerTextMarginx, headerTextMarginy, &FONT_B, name, C_HI);
-    int shapeTextW = text_w(&FONT_B, ZZ_GetCurrentWaveShapeName());
-    cv_text(
-        240 - shapeTextW - headerTextMarginx,
-        headerTextMarginy,
-        &FONT_B,
-        waveformName,
-        C_HI
-    );
-    cv_blit(0, 0);
-    return headerTextMarginy + FONT_B.h;
-}
-
 static int UI_BlitZZFXState(int startY)
 {
     cv_begin(240, 240, C_BLACK);
@@ -474,56 +429,14 @@ static int UI_BlitZZFXState(int startY)
         
         y += FONT_B.h;
     }
-    // int32_t spaceAfterText = 40;
 
-    // int x = leftMarginX;
-    // int y = topMarginY;
-
-    // for(int i = 0; i < (int)ZZFX_FIELD_COUNT; i++)
-    // {
-    //     float val = ZZ_GetSoundField((enum ZZFXSoundField)i);
-    //     const char* name = ZZ_GetSoundFieldName((enum ZZFXSoundField)i);
-    //     char buf[16];
-    //     u16 colour = (int)ZZ_GetKnobMappedField(gLastIncrementedKnob) == i ? C_HI : C_GRAY;
-
-    //     cv_text(x, y, &FONT_XS, name, colour);
-        
-    //     FloatToString(buf, val);
-
-    //     cv_text(x + longestFieldW + 3, y, &FONT_XS, buf, colour);
-        
-    //     if(x == leftMarginX)
-    //     {
-    //         x = longestFieldW + spaceAfterText + leftMarginX;
-    //     }
-    //     else
-    //     {
-    //         x = leftMarginX;
-    //         y += FONT_XS.h;
-    //     }
-        
-    // }
     cv_blit(0, startY);
     return topMarginY + (FONT_B.h * 4);
 }
 
 static void draw(void)
 {
-    //int onY = UI_BlitHeader();
-
     int onY = UI_BlitZZFXState(0);
-    //int i;
-    // int32_t note = voice_note;
-    // uint32_t i, now = plat_ms(), pct = plat_master() * 100u / 4096u;
-    // cv_begin(240, 144, C_BLACK);
-    // for (i = 0; i < NE; i++) {
-    //     int32_t x = 4 + (int32_t)(i % 4u) * 58, y = 88 + (int32_t)(i / 4u) * 28;
-    //     int lit = ui.turned_at[i] && now - ui.turned_at[i] < 300u;
-    //     cv_text(x, y, &FONT_XS, ENC_NAME[i], lit ? C_HI : C_GRAY);
-    //     int_text(ui.turns[i], t);
-    //     cv_text(x, y + 13, &FONT_XS, t, lit ? C_WHITE : C_DIM);
-    // }
-    // cv_blit(0, 36);
 }
 
 void app_ui_init(void)
