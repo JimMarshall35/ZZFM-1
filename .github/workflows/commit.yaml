@@ -1,8 +1,5 @@
 #
-#  Build an appimage using an ubuntu 20 based image and therefore an older glibc 
-#  for maximum compatibility. Only build this configuration:
-#  "Release baked=false GLFW3 OPENGLES"
-#  and release on itch.io
+#  todo: change to use builder container
 name: Per-Commit CI
 
 on:
@@ -11,9 +8,17 @@ on:
   pull_request:
     branches: [ "master" ]
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
     - uses: actions/checkout@v5
       with:
@@ -30,8 +35,6 @@ jobs:
         fm1-base/tools/get_toolchain.sh
         fm1-base/tools/setup_toolchain.sh
 
-       
-        
     - name: Build
       run: |
         fm1-base/tools/build.py ./app
@@ -44,12 +47,17 @@ jobs:
          ./emsdk activate latest
          source ./emsdk_env.sh
          popd
-         
          fm1-base/tools/build.py ./app --web
-      
     - uses: actions/upload-artifact@v4
       with:
         name: build
         path: |
           app/build
 
+    - uses: actions/upload-pages-artifact@v3
+      if: github.event_name == 'push'
+      with:
+        path: app/build/emu
+    - id: deployment
+      if: github.event_name == 'push'
+      uses: actions/deploy-pages@v4
