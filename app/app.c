@@ -6,7 +6,7 @@
  * played with velocity and pressure (lib/touch.h), shown on them. One of each thing the platform offers, kept short. Part of the unity build (device/unity.c, host/plat_host.c), after the platform:
  * gfx.c and announce.c are in scope. */
 #include "fastmath.h"
-//#include <string.h>
+#include "Oscilloscope.c"
 #include "Pool.c"
 #include "ZzFXSynth.c"
 
@@ -434,9 +434,44 @@ static int UI_BlitZZFXState(int startY)
     return topMarginY + (FONT_B.h * 4);
 }
 
+static int UI_DrawOscilloscope(i32 startY)
+{
+    struct OscRenderableBuffer* pBuf = Osc_GetBuffer();
+    if(pBuf && !pBuf->bRendered)
+    {
+        Osc_ConvertToScreenLines(pBuf);
+        int x = 0;
+        int y = startY;
+        cv_begin(240, 240, C_BLACK);
+        for(int i = 0; i < OSCILLOSCOPE_VIEW_WIDTH; i++)
+        {
+            cv_line(
+                x, pBuf->data.lines[i].lineYStart[0] + startY,
+                x, pBuf->data.lines[i].lineYEnd[0] + startY,
+                RGB(0, 200, 72)
+            );
+            x++;
+        }
+        cv_blit(0, startY);
+        Osc_MarkBufferRead(pBuf);
+    }
+    else if(!pBuf)
+    {
+        cv_begin(240, 240, C_BLACK);
+        cv_line(
+            0, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
+            OSCILLOSCOPE_VIEW_WIDTH, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
+            RGB(0, 200, 72)
+        );
+        cv_blit(0, startY);
+    }
+    return startY + OSCILLOSCOPE_VIEW_HEIGHT;
+}
+
 static void draw(void)
 {
     int onY = UI_BlitZZFXState(0);
+    onY = UI_DrawOscilloscope(69);
 }
 
 void app_ui_init(void)
@@ -513,6 +548,11 @@ void app_frame(void)
         last_ble = (uint32_t)(plat_ble_connected() | plat_ble_device() << 1);
         if (now >= ui.msg_until)
             ui.msg_until = 0;
+        ui.redraw = 1;
+    }
+
+    if(Osc_BufferAvailable())
+    {
         ui.redraw = 1;
     }
 

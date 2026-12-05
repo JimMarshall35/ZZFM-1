@@ -17,6 +17,7 @@
 #include "Pool.h"
 #include "plat.h"
 #include "IntTypes.h"
+#include "Oscilloscope.h"
 
 #define SAMPLE_RATE 44100
 
@@ -83,6 +84,7 @@ void ZZ_Init(u8* memory, size_t size)
 {
     size_t num_notes = size / sizeof(Note);
     PoolInit(&gNotePool, memory, sizeof(Note), num_notes);
+    Osc_Init();
 }
 
 static inline int32_t ToS24(float x) {
@@ -116,6 +118,7 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for(int i = 0; i < n; i++)
     {
         i32 s = ToS24(buf2[i]);
+        Osc_Capture(&lr[i*2]);
         lr[i * 2] = s;
         lr[i * 2 + 1] = s;
     }
