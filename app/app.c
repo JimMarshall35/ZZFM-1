@@ -6,24 +6,21 @@
  * played with velocity and pressure (lib/touch.h), shown on them. One of each thing the platform offers, kept short. Part of the unity build (device/unity.c, host/plat_host.c), after the platform:
  * gfx.c and announce.c are in scope. */
 #include "fastmath.h"
+#include "lib.c"
+#include "AppModeSequencer.c"
+#include "AppModeEditFX.c"
+#include "ZZApp.c"
 #include "Samples.c"
 #include "Oscilloscope.c"
 #include "Pool.c"
 #include "ZzFXSynth.c"
+#include "lib.h"
+#include "app.h"
 #define SET_MAGIC 0x54504C31u            /* "TPL1": the settings record; another magic loads defaults */
-
-typedef struct {
-    uint32_t magic;
-    int8_t octave;                       /* -2 .. +2 */
-    uint8_t wave;                        /* 0 sine, 1 triangle */
-    uint8_t ble_off;                     /* Bluetooth switched off (REC held); 0, the default: on */
-    uint8_t rsv[1];
-} settings_t;
 
 static settings_t set;
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 
-int gLastIncrementedKnob = 0;
 #define KiB 1024
 #define NOTE_POOL_SIZE (KiB * 5)
 static char gNotePoolMem[NOTE_POOL_SIZE];
@@ -107,85 +104,8 @@ void app_init(void)
 }
 
 /* --------------------------------------------------------------------- UI --- */
-static struct {
-    char msg[2][24];                     /* a short message over the header */
-    uint32_t msg_until;
-    uint32_t keys, btn;                  /* held at the last input */
-    uint8_t vel[NKEYS], prs[NKEYS];      /* each key's last velocity, and its pressure while held */
-    int32_t last_key;                    /* the key pressed last: its numbers in the header */
-    uint8_t looking;                     /* Bluetooth MIDI devices: REC pressed, the scan's list up (lib/btdev) */
-    uint32_t rec_t;                      /* REC went down (0: not held, or its hold already acted) */
-    int32_t turns[NE];                   /* detents since boot, per encoder */
-    uint32_t turned_at[NE];              /* when each was last turned: it shows lit for a moment */
-    int32_t last_frame_turns[NE];
-    uint8_t redraw;
-} ui;
+struct UI ui;
 
-static void text_cat(char *d, const char *s)
-{
-    while (*d)
-        d++;
-    while (*s)
-        *d++ = *s++;
-    *d = 0;
-}
-
-static void int_text(int32_t v, char *b)     /* signed, no padding */
-{
-    char t[12];
-    int n = 0;
-    uint32_t u = (uint32_t)(v < 0 ? -v : v);
-    do
-        t[n++] = (char)('0' + u % 10u);
-    while ((u /= 10u) && n < 11);
-    if (v < 0)
-        *b++ = '-';
-    while (n)
-        *b++ = t[--n];
-    *b = 0;
-}
-
-void FloatToString(char* buffer, float value)
-{
-    int integerPart = (int)value;
-    int decimalPart = (int)((value - integerPart) * 100.0f + 0.5f);
-
-    if (decimalPart >= 100)
-    {
-        integerPart += (value >= 0.0f) ? 1 : -1;
-        decimalPart = 0;
-    }
-
-    char* p = buffer;
-
-    if (value < 0.0f)
-    {
-        *p++ = '-';
-        integerPart = -integerPart;
-    }
-
-    // Integer part
-    char temp[16];
-    int count = 0;
-
-    do
-    {
-        temp[count++] = '0' + (integerPart % 10);
-        integerPart /= 10;
-    } while (integerPart > 0);
-
-    while (count > 0)
-        *p++ = temp[--count];
-
-    // Decimal separator
-    *p++ = '.';
-
-    // Two decimal digits
-    *p++ = '0' + (decimalPart / 10);
-    *p++ = '0' + (decimalPart % 10);
-
-    *p = '\0';
-}
 
 void app_say(const char *a, const char *b)
 {
@@ -329,7 +249,7 @@ static void input(void)
             ui.last_key = (int32_t)k;
             note_on(note, v);
             float freq = 440.0f * fm_exp2f((float)(note - 69) / 12.0f);
-            ZZ_Note(freq);
+            //ZZ_Note(freq);
             // if(k < NUM_SAMPLES)
             //     ZZ_Sample(k);
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB | TO_BLE);   /* BLE: if built with it */
@@ -418,94 +338,22 @@ static void input(void)
             app_say(ENC_NAME[k], t);
         }
     }
+    ZZ_Input(&ui, keys, btn, &set);
+
     if (keys != ui.keys || btn != ui.btn)
         ui.redraw = 1;
     ui.keys = keys;
     ui.btn = btn;
     plat_glow(1);                            /* the unlit buttons glow, readable in the dark */
     plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
+
 }
 
 void app_input_only(void) { input(); }
 
-static int UI_BlitZZFXState(int startY)
-{
-    cv_begin(240, 240, C_BLACK);
-    const char* waveformName = ZZ_GetCurrentWaveShapeName();
-    int shapeTextW = text_w(&FONT_B, waveformName);
-    const int topMarginY = 5;
-    const int leftMarginX = 5;
-    const int rightMarginX = 5;
-    int32_t longestFieldW = text_w(&FONT_B, ZZ_LONGEST_SOUND_FIELD_NAME);
-    int marginAfterFieldName = 10;
-    int x = leftMarginX;
-    int y = startY + topMarginY;
-
-    /* waveform name in top right corner */
-    cv_text(
-        240 - shapeTextW - rightMarginX,
-        topMarginY,
-        &FONT_B,
-        waveformName,
-        C_HI
-    );
-
-    /* the value of each knob */
-    for(int i=0; i<4; i++)
-    {
-        char buf[16];
-        enum ZZFXSoundField f = ZZ_GetKnobMappedField(i);
-        float val = ZZ_GetSoundField(f);
-        FloatToString(buf, val);
-        const char* name = ZZ_GetSoundFieldName(f);
-        cv_text(x, y, &FONT_B, name, gLastIncrementedKnob == i ? C_HI : C_DIM);
-        cv_text(x + longestFieldW + marginAfterFieldName, y, &FONT_B, buf, C_DIM);
-        
-        y += FONT_B.h;
-    }
-
-    cv_blit(0, startY);
-    return topMarginY + (FONT_B.h * 4);
-}
-
-static int UI_DrawOscilloscope(i32 startY)
-{
-    struct OscRenderableBuffer* pBuf = Osc_GetBuffer();
-    if(pBuf && !pBuf->bRendered)
-    {
-        Osc_ConvertToScreenLines(pBuf);
-        int x = 0;
-        int y = startY;
-        cv_begin(240, 240, C_BLACK);
-        for(int i = 0; i < OSCILLOSCOPE_VIEW_WIDTH; i++)
-        {
-            cv_line(
-                x, pBuf->data.lines[i].lineYStart[0] + startY,
-                x, pBuf->data.lines[i].lineYEnd[0] + startY,
-                RGB(0, 200, 72)
-            );
-            x++;
-        }
-        cv_blit(0, startY);
-        Osc_MarkBufferRead(pBuf);
-    }
-    else if(!pBuf)
-    {
-        cv_begin(240, 240, C_BLACK);
-        cv_line(
-            0, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
-            OSCILLOSCOPE_VIEW_WIDTH, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
-            RGB(0, 200, 72)
-        );
-        cv_blit(0, startY);
-    }
-    return startY + OSCILLOSCOPE_VIEW_HEIGHT;
-}
-
 static void draw(void)
 {
-    int onY = UI_BlitZZFXState(0);
-    onY = UI_DrawOscilloscope(69);
+    ZZ_Draw(&ui, &set);
 }
 
 void app_ui_init(void)
@@ -525,36 +373,6 @@ void app_frame(void)
     {
         if (ui.turned_at[i] && now - ui.turned_at[i] < 400u && now > lit_until)
             lit_until = ui.turned_at[i] + 300u;
-        if(ui.turns[i] != ui.last_frame_turns[i])
-        {
-            int incr = ui.turns[i] - ui.last_frame_turns[i];
-            if(i > EN_PRESET)
-            {
-                /*
-                    Change the value of a parameter
-                */
-                int synthKnobIndex = i - EN_K1;
-                ZZ_KnobIncrement(synthKnobIndex, incr);
-                gLastIncrementedKnob = synthKnobIndex;
-                ui.redraw = 1;
-            }
-            else if(i == EN_SELECT)
-            {
-                /* 
-                    Change the mapping of the last incremented knob
-                */
-                ZZ_IncrementKnobMapping(gLastIncrementedKnob, incr);
-                ui.redraw = 1;
-            }
-            else if(i == EN_PRESET)
-            {
-                /*
-                    Change the waveform
-                */
-                ZZ_IncrementWaveformKnob(incr);
-                ui.redraw = 1;
-            }
-        }
     }
         
     if (lit_until && now >= lit_until)
@@ -589,10 +407,8 @@ void app_frame(void)
         ui.redraw = 1;
     }
 
-    if(Osc_BufferAvailable())
-    {
-        ui.redraw = 1;
-    }
+    ZZ_Update(&ui, &set);
+    
 
     if (ui.redraw)
     {

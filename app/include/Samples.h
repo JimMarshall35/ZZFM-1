@@ -6,7 +6,7 @@
 
 struct ZZSampleData
 {
-     void* pData;
+     const void* pData;
      int numSamples;
      int sampleRate;
      int bytesPerSample;

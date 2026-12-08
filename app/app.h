@@ -37,3 +37,27 @@ void app_say(const char *a, const char *b);   /* a short message on the screen a
 /* the host simulator's checks (host/plat_host.c "expect"): octave, wave, note (-1 none), dirty, turnsN */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+
+struct UI{
+    char msg[2][24];                     /* a short message over the header */
+    uint32_t msg_until;
+    uint32_t keys, btn;                  /* held at the last input */
+    uint8_t vel[NKEYS], prs[NKEYS];      /* each key's last velocity, and its pressure while held */
+    int32_t last_key;                    /* the key pressed last: its numbers in the header */
+    uint8_t looking;                     /* Bluetooth MIDI devices: REC pressed, the scan's list up (lib/btdev) */
+    uint32_t rec_t;                      /* REC went down (0: not held, or its hold already acted) */
+    int32_t turns[NE];                   /* detents since boot, per encoder */
+    uint32_t turned_at[NE];              /* when each was last turned: it shows lit for a moment */
+    int32_t last_frame_turns[NE];
+    uint8_t redraw;
+};
+
+typedef struct settings_t {
+    uint32_t magic;
+    int8_t octave;                       /* -2 .. +2 */
+    uint8_t wave;                        /* 0 sine, 1 triangle */
+    uint8_t ble_off;                     /* Bluetooth switched off (REC held); 0, the default: on */
+    uint8_t rsv[1];
+} settings_t;
+
+
