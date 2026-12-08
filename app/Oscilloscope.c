@@ -153,26 +153,26 @@ void Osc_ConvertToScreenLines(struct OscRenderableBuffer* pBuf)
             {
                 float f = (float)min / (float)INT24_MIN;
                 const int halfViewHeight = (OSCILLOSCOPE_VIEW_HEIGHT / 2);
-                pBuf->data.lines[i].lineYStart[j] = halfViewHeight + (i32)((float)halfViewHeight * f);
+                pBuf->data.lines[i].lineYStart[j] = halfViewHeight - (i32)((float)halfViewHeight * f);
             }
             else
             {
                 float f = (float)min / (float)INT24_MAX;
                 const int halfViewHeight = (OSCILLOSCOPE_VIEW_HEIGHT / 2);
-                pBuf->data.lines[i].lineYStart[j] = halfViewHeight - (i32)((float)halfViewHeight * f);
+                pBuf->data.lines[i].lineYStart[j] = halfViewHeight + (i32)((float)halfViewHeight * f);
             }
 
             if(max < 0)
             {
                 float f = (float)max / (float)INT24_MIN;
                 const int halfViewHeight = (OSCILLOSCOPE_VIEW_HEIGHT / 2);
-                pBuf->data.lines[i].lineYEnd[j] = halfViewHeight + (i32)((float)halfViewHeight * f);
+                pBuf->data.lines[i].lineYEnd[j] = halfViewHeight - (i32)((float)halfViewHeight * f);
             }
             else
             {
                 float f = (float)max / (float)INT24_MAX;
                 const int halfViewHeight = (OSCILLOSCOPE_VIEW_HEIGHT / 2);
-                pBuf->data.lines[i].lineYEnd[j] = halfViewHeight - (i32)((float)halfViewHeight * f);
+                pBuf->data.lines[i].lineYEnd[j] = halfViewHeight + (i32)((float)halfViewHeight * f);
             }
         }
     }

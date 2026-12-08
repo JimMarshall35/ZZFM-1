@@ -12,6 +12,8 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12);
 
 void ZZ_Note(float frequency);
 
+void ZZ_Sample(int sampleNum);
+
 enum ZZFXSoundField
 {
     ZZFX_RANDOMNESS,
@@ -60,5 +62,6 @@ const char* ZZ_GetSoundFieldName(enum ZZFXSoundField field);
 const char* ZZ_GetCurrentWaveShapeName();
 
 #define ZZ_LONGEST_SOUND_FIELD_NAME "Pitch Jump T"
+
 
 #endif

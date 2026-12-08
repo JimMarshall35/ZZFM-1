@@ -6,11 +6,12 @@
  * played with velocity and pressure (lib/touch.h), shown on them. One of each thing the platform offers, kept short. Part of the unity build (device/unity.c, host/plat_host.c), after the platform:
  * gfx.c and announce.c are in scope. */
 #include "fastmath.h"
+#include "Samples.c"
 #include "Oscilloscope.c"
 #include "Pool.c"
 #include "ZzFXSynth.c"
-
 #define SET_MAGIC 0x54504C31u            /* "TPL1": the settings record; another magic loads defaults */
+
 typedef struct {
     uint32_t magic;
     int8_t octave;                       /* -2 .. +2 */
@@ -18,6 +19,7 @@ typedef struct {
     uint8_t ble_off;                     /* Bluetooth switched off (REC held); 0, the default: on */
     uint8_t rsv[1];
 } settings_t;
+
 static settings_t set;
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 
@@ -55,9 +57,11 @@ static void midi_in(void)                    /* audio interrupt: the packets tha
 {
     uint32_t pkt;
     int port;
-    while (plat_midi_in(&pkt, &port)) {
+    while (plat_midi_in(&pkt, &port))
+    {
         uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24;
-        if (st != 0xF8u && st != 0xFEu) {    /* (clock and active sensing would flood the screen) */
+        if (st != 0xF8u && st != 0xFEu) /* (clock and active sensing would flood the screen) */
+        {
             midi_last = pkt;
             midi_last_port = (uint32_t)port;
             midi_count++;
@@ -195,10 +199,12 @@ void app_say(const char *a, const char *b)
     ui.msg[1][i] = 0;
     ui.msg_until = plat_ms() + 1300u;
     ui.redraw = 1;
-    if (ann_on()) {                          /* and to a screen reader (announce.c, fm1-reader) */
+    if (ann_on()) /* and to a screen reader (announce.c, fm1-reader) */
+    {
         t[0] = 0;
         text_cat(t, ui.msg[0]);
-        if (ui.msg[1][0]) {
+        if (ui.msg[1][0])
+        {
             text_cat(t, " ");
             text_cat(t, ui.msg[1]);
         }
@@ -217,19 +223,22 @@ static void octave_text(char *t)
 static void speak(void)
 {
     char t[96], o[4];
-    if (ann_on() && ann_where()) {
+    if (ann_on() && ann_where())
+    {
         octave_text(o);
         t[0] = 0;
         text_cat(t, APP_NAME ". OCTAVE ");
         text_cat(t, o);
         text_cat(t, ". WAVE ");
         text_cat(t, WAVE_NAME[set.wave]);
-        if (midi_count) {                    /* the last MIDI message in, as the screen shows it */
+        if (midi_count) /* the last MIDI message in, as the screen shows it */
+        {
             static const char *const PORT[NPORTS] = {"USB", "BLE", "TRS"};
             static const char HEX[] = "0123456789ABCDEF";
             uint32_t m = midi_last, b;
             char h[10];
-            for (b = 0; b < 3u; b++) {
+            for (b = 0; b < 3u; b++)
+            {
                 uint32_t v = (m >> (8u + 8u * b)) & 0xFFu;
                 h[3 * b] = HEX[v >> 4];
                 h[3 * b + 1] = HEX[v & 15u];
@@ -308,10 +317,12 @@ static void input(void)
     int32_t e;
     touch_poll();                            /* the sensed keys' presses, velocities and pressure */
     keys = touch_keys();
-    for (k = 0; k < NKEYS; k++) {            /* key 0 is F3 (MIDI 53) */
+    for (k = 0; k < NKEYS; k++) /* key 0 is F3 (MIDI 53) */
+    {
         uint32_t bit = 1u << k, v;
         int32_t note = 53 + (int32_t)k + 12 * set.octave;
-        if ((keys & bit) && !(ui.keys & bit)) {
+        if ((keys & bit) && !(ui.keys & bit))
+        {
             v = touch_vel(k);
             ui.vel[k] = (uint8_t)v;
             ui.prs[k] = 0;
@@ -319,18 +330,25 @@ static void input(void)
             note_on(note, v);
             float freq = 440.0f * fm_exp2f((float)(note - 69) / 12.0f);
             ZZ_Note(freq);
+            // if(k < NUM_SAMPLES)
+            //     ZZ_Sample(k);
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB | TO_BLE);   /* BLE: if built with it */
-        } else if (!(keys & bit) && (ui.keys & bit)) {
+        }
+        else if (!(keys & bit) && (ui.keys & bit))
+        {
             ui.prs[k] = 0;
             note_off(note);
             plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)note << 16, TO_USB | TO_BLE);
-        } else if ((keys & bit) && touch_pressure(k) != ui.prs[k]) {   /* pressure: poly aftertouch */
+        }
+        else if ((keys & bit) && touch_pressure(k) != ui.prs[k]) /* pressure: poly aftertouch */
+        {
             ui.prs[k] = touch_pressure(k);
             ui.redraw = 1;
             plat_midi_send(0x0Au | 0xA0u << 8 | (uint32_t)note << 16 | (uint32_t)ui.prs[k] << 24, TO_USB | TO_BLE);
         }
     }
-    for (k = 0; k < NB; k++) {               /* a button pressed: its name, and what it does here */
+    for (k = 0; k < NB; k++)  /* a button pressed: its name, and what it does here */
+    {
         uint32_t bit = 1u << k;
         if (!(btn & bit) || (ui.btn & bit))
             continue;
@@ -341,23 +359,33 @@ static void input(void)
         else if (k == B_REC && FM1B_BLE)
             ui.rec_t = plat_ms();                /* a press: on release (a hold switches Bluetooth) */
         else if (k == B_SAVE) {
-            if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0) {
+            if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0)
+            {
                 set_dirty = 0;
                 app_say("SAVED", "");
-            } else {
+            }
+            else
+            {
                 app_say("SAVE", "FAILED");
             }
-        } else {
+        }
+        else
+        {
             app_say("BUTTON", BTN_NAME[k]);
         }
     }
-    if (FM1B_BLE && ui.rec_t) {             /* REC: held a second, Bluetooth on / off; a press, a device */
-        if (btn >> B_REC & 1u) {
-            if (plat_ms() - ui.rec_t >= 1000u) {
+    if (FM1B_BLE && ui.rec_t)  /* REC: held a second, Bluetooth on / off; a press, a device */
+    {            
+        if (btn >> B_REC & 1u)
+        {
+            if (plat_ms() - ui.rec_t >= 1000u)
+            {
                 ui.rec_t = 0;
                 ble_toggle();
             }
-        } else {
+        }
+        else
+        {
             ui.rec_t = 0;
             if (FM1B_BLE_CENTRAL && !set.ble_off)
                 ble_device_button();
@@ -365,21 +393,27 @@ static void input(void)
                 app_say("BUTTON", "REC");
         }
     }
-    for (k = 0; k < NE; k++) {               /* an encoder turned: its count; PRESET also changes the wave */
+    for (k = 0; k < NE; k++)  /* an encoder turned: its count; PRESET also changes the wave */
+    {              
         char t[12];
         if ((e = plat_enc((int)k)) == 0)
             continue;
         ui.turns[k] += e;
         ui.turned_at[k] = plat_ms();
         ui.redraw = 1;
-        if (k == EN_ALGO && FM1B_BLE_CENTRAL && ui.looking) {
+        if (k == EN_ALGO && FM1B_BLE_CENTRAL && ui.looking)
+        {
             btdev_choose(btdev_pick() + e);
             ble_device_say();
-        } else if (k == EN_PRESET) {
+        }
+        else if (k == EN_PRESET)
+        {
             set.wave ^= 1u;
             set_dirty = 1;
             app_say("WAVE", WAVE_NAME[set.wave]);
-        } else {
+        }
+        else
+        {
             int_text(ui.turns[k], t);
             app_say(ENC_NAME[k], t);
         }
@@ -523,11 +557,13 @@ void app_frame(void)
         }
     }
         
-    if (lit_until && now >= lit_until) {
+    if (lit_until && now >= lit_until)
+    {
         lit_until = 0;
         ui.redraw = 1;
     }
-    if (FM1B_BLE_CENTRAL) {                  /* looking: a device found is named at once (REC connects to it) */
+    if (FM1B_BLE_CENTRAL) /* looking: a device found is named at once (REC connects to it) */
+    {
         static int found;
         int n = ui.looking ? btdev_count() : 0, ev;
         btdev_page(ui.looking && !set.ble_off);
@@ -538,12 +574,14 @@ void app_frame(void)
             if (ev == BTDEV_CONNECTED || ev == BTDEV_NO_ANSWER || ev == BTDEV_LOST)
                 app_say("DEVICE", btdev_word(ev));
     }
-    if (midi_count != last_midi) {
+    if (midi_count != last_midi)
+    {
         last_midi = midi_count;
         ui.redraw = 1;
     }
     if (pct != last_pct || (uint32_t)(plat_ble_connected() | plat_ble_device() << 1) != last_ble ||
-        (ui.msg_until && now >= ui.msg_until)) {
+        (ui.msg_until && now >= ui.msg_until))
+    {
         last_pct = pct;
         last_ble = (uint32_t)(plat_ble_connected() | plat_ble_device() << 1);
         if (now >= ui.msg_until)
@@ -556,7 +594,8 @@ void app_frame(void)
         ui.redraw = 1;
     }
 
-    if (ui.redraw) {
+    if (ui.redraw)
+    {
         ui.redraw = 0;
         draw();
     }
@@ -567,6 +606,7 @@ void app_frame(void)
 /* the computer's side (fm1.toml companion = true: docs/COMPANION.md): the saved settings are a file a page can
  * download and send back (app.h APP_FILE_OBJS); the platform checks a file whole before it saves it */
 int app_file_busy(void) { return 0; }   /* (nothing plays on its own here: a file may come at any time) */
+
 void app_file_changed(uint32_t obj)      /* the computer replaced the settings: use them */
 {
     if (obj != OBJ_SETTINGS)

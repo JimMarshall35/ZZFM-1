@@ -18,12 +18,28 @@
 #include "plat.h"
 #include "IntTypes.h"
 #include "Oscilloscope.h"
+#include "ZzSampler.h"
+#include "Samples.h"
 
 #define SAMPLE_RATE 44100
 
+
+enum NoteType
+{
+    NoteTypeSynth,
+    NoteTypeSample
+};
+
 typedef struct Note
 {
-    struct ZzfxNoteState state;
+    enum NoteType type;
+    union 
+    {
+        struct ZzfxNoteState synth;
+        struct ZzPlayingSampleState sample;
+    }data;
+    
+    
     struct Note* pNext;
     struct Note* pPrev;
 }Note;
@@ -87,10 +103,32 @@ void ZZ_Init(u8* memory, size_t size)
     Osc_Init();
 }
 
-static inline int32_t ToS24(float x) {
+static inline int32_t ToS24(float x)
+{
     x *= 8388607.0f;
     x = x > 8388607.0f ? 8388607.0f : (x < -8388608.0f ? -8388608.0f : x);
     return (int32_t)x;
+}
+
+static void FreeNote(Note* pNote)
+{
+    if(pNote->pPrev)
+    {
+        pNote->pPrev->pNext = pNote->pNext;
+    }
+    if(pNote->pNext)
+    {
+        pNote->pNext->pPrev = pNote->pPrev;
+    }
+    if(gNoteListHead == pNote)
+    {
+        gNoteListHead = pNote->pNext;
+    }
+    if(gNoteListTail == pNote)
+    {
+        gNoteListTail = pNote->pPrev;
+    }
+    PoolFree(&gNotePool, pNote);
 }
 
 void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -103,10 +141,22 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
     float gain = (float)master_q12 / 4096.0f;
     while(pNote)
     {
-        if(!pNote->state.bFinished)
+        switch(pNote->type)
         {
-            ZzFX_Play(buf1, n, SAMPLE_RATE, &pNote->state);
+        case NoteTypeSample:
+            if(!pNote->data.sample.bFinished)
+            {
+                ZzSample_Play(buf1, n, SAMPLE_RATE, &pNote->data.sample);
+            }
+            break;
+        case NoteTypeSynth:
+            if(!pNote->data.synth.bFinished)
+            {
+                ZzFX_Play(buf1, n, SAMPLE_RATE, &pNote->data.synth);
+            }
+            break;
         }
+        
         for(int i = 0; i < n; i++)
         {
             buf2[i] += buf1[i] * gain;
@@ -118,9 +168,9 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for(int i = 0; i < n; i++)
     {
         i32 s = ToS24(buf2[i]);
-        Osc_Capture(&lr[i*2]);
         lr[i * 2] = s;
         lr[i * 2 + 1] = s;
+        Osc_Capture(&lr[i*2]);
     }
     /*
         free notes that have finished playing
@@ -129,25 +179,20 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
     while(pNote)
     {
         Note* next = pNote->pNext;
-        if(pNote->state.bFinished)
+        switch (pNote->type)
         {
-            if(pNote->pPrev)
+        case NoteTypeSample:
+            if(pNote->data.sample.bFinished)
             {
-                pNote->pPrev->pNext = pNote->pNext;
+                FreeNote(pNote);
             }
-            if(pNote->pNext)
+            break;
+        case NoteTypeSynth:
+            if(pNote->data.synth.bFinished)
             {
-                pNote->pNext->pPrev = pNote->pPrev;
+                FreeNote(pNote);
             }
-            if(gNoteListHead == pNote)
-            {
-                gNoteListHead = pNote->pNext;
-            }
-            if(gNoteListTail == pNote)
-            {
-                gNoteListTail = pNote->pPrev;
-            }
-            PoolFree(&gNotePool, pNote);
+            break;
         }
         pNote = next;
     }
@@ -164,7 +209,8 @@ void ZZ_Note(float frequency)
     u32 lock = plat_lock();
     struct Note* pNote = PoolAlloc(&gNotePool);
     
-    memcpy(&pNote->state, &state, sizeof(struct ZzfxNoteState));
+    memcpy(&pNote->data.synth, &state, sizeof(struct ZzfxNoteState));
+    pNote->type = NoteTypeSynth;
     pNote->pNext = NULL;
     pNote->pPrev = NULL;
     if(gNoteListTail)
@@ -181,7 +227,47 @@ void ZZ_Note(float frequency)
     plat_unlock(lock);
 }
 
+enum ZzSampleDataType SampleDataTypeFromNumBytes(int num)
+{
+    switch(num)
+    {
+    case 1: return SampleTypeU8;
+    case 2: return SampleTypeI16;
+    case 3: return SampleTypeI24;
+    case 4: return SampleTypeI32;
+    }
+    return SampleTypeI16;
+}
 
+void ZZ_Sample(int sampleNum)
+{
+    //gSampleDatas[sampleNum]
+    struct ZzPlayingSampleState state = ZzSample_InitSampleStateForPlayback(
+        gSampleDatas[sampleNum].pData,
+        SampleDataTypeFromNumBytes(gSampleDatas[sampleNum].bytesPerSample),
+        gSampleDatas[sampleNum].sampleRate,
+        gSampleDatas[sampleNum].numSamples
+    );
+    u32 lock = plat_lock();
+    struct Note* pNote = PoolAlloc(&gNotePool);
+    
+    memcpy(&pNote->data.sample, &state, sizeof(struct ZzPlayingSampleState));
+    pNote->type = NoteTypeSample;
+    pNote->pNext = NULL;
+    pNote->pPrev = NULL;
+    if(gNoteListTail)
+    {
+        gNoteListTail->pNext = pNote;
+        pNote->pPrev = gNoteListTail;
+        gNoteListTail = pNote;
+    }
+    else
+    {
+        gNoteListHead = pNote;
+        gNoteListTail = pNote;
+    }
+    plat_unlock(lock);
+}
 
 float ZZ_GetSoundFieldIncrement(enum ZZFXSoundField field)
 {

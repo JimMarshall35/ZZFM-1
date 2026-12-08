@@ -1,0 +1,116 @@
+{
+    "samples": [
+        {
+            "path": "./BD1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "BassDrum1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "BD1"
+        },
+        {
+            "path": "./CB1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "CowBell1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "CB1"
+        },
+        {
+            "path": "./CH1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "ClosedHat1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "CH1"
+        },
+        {
+            "path": "./CL1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "Clave1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "CL1"
+        },
+        {
+            "path": "./CP1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "Clap1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "CP1"
+        },
+        {
+            "path": "./CY1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "Cymbal1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "CY1"
+        },
+        {
+            "path": "./HC1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "HighConga1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "HC1"
+        },
+        {
+            "path": "./HT1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "HighTom1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "HT1"
+        },
+        {
+            "path": "./LC1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "LowConga1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "LC1"
+        },
+        {
+            "path": "./LT.wav",
+            "expected_samplerate": 11025,
+            "c_name": "LowTom1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "LT1"
+        },
+        {
+            "path": "./MA1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "Maraca1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "MA1"
+        },
+        {
+            "path": "./MC1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "MidConga1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "MC1"
+        },
+        {
+            "path": "./MT1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "MidTom1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "MT1"
+        },
+        {
+            "path": "./OH1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "OpenHat1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "OH1"
+        },
+        {
+            "path": "./RS1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "RimShot1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "RS1"
+        },
+        {
+            "path": "./SD1.wav",
+            "expected_samplerate": 11025,
+            "c_name": "SnareDrum1_808",
+            "expected_bytes_per_sample": 2,
+            "display_name": "SD1"
+        }
+    ]
+}

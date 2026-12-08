@@ -123,7 +123,7 @@ void ZzFX_Play(float* buffer, int numSamples, float sampleRate, struct ZzfxNoteS
                 state->s = fm_wrapf(
                             fm_wrapf(2.0f * state->t / PI2, 2.0f, 0.5f) + 2.0f,
                             2.0f, 0.5f
-                        );
+                        ) - 0.5f;
                 break;
             case Tan:
                 state->s = fm_maxf(fm_minf(fm_tanf(state->t),1.0f),-1.0f);
