@@ -20,6 +20,7 @@
 #include "Oscilloscope.h"
 #include "ZzSampler.h"
 #include "Samples.h"
+#include "lib.h"
 
 #define SAMPLE_RATE 44100
 
@@ -83,18 +84,21 @@ static float gSoundFieldIncrementVals[] =
     100.0f// ZZFX_FILTER,
 };
 
-static struct ZZFXSound gCurrentSound = {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0};
+//static struct ZZFXSound gCurrentSound = {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0};
+
+static struct ZZFXSound gVoices[ZZ_NUM_VOICES] = 
+{
+    {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0},
+    {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0},
+    {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0},
+    {1.0,0.05,220.0,0.0,1.0,1.0,0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0},
+};
 
 static ObjectPool gNotePool;
 
 static Note* gNoteListHead = NULL;
 static Note* gNoteListTail = NULL;
 
-static int WrapIndex(int v, int n)
-{
-    v %= n;
-    return v < 0 ? v + n : v;
-}
 
 void ZZ_Init(u8* memory, size_t size)
 {
@@ -198,13 +202,13 @@ void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
 }
 
-void ZZ_Note(float frequency)
+void ZZ_Note(float frequency, int voice)
 {    
-    gCurrentSound.frequency = frequency;
-    gCurrentSound.randomness = 0.0f;
+    gVoices[voice].frequency = frequency;
+    gVoices[voice].randomness = 0.0f;
     struct ZzfxNoteState state = Zzfx_InitializeNoteState(
         SAMPLE_RATE,
-        &gCurrentSound
+        &gVoices[voice]
     );
     u32 lock = plat_lock();
     struct Note* pNote = PoolAlloc(&gNotePool);
@@ -279,76 +283,77 @@ void ZZ_SetSoundFieldIncrement(enum ZZFXSoundField field, float v)
     gSoundFieldIncrementVals[(int)field] = v;
 }
 
-void ZZ_IncrementSoundField(enum ZZFXSoundField field, i32 inc)
+void ZZ_IncrementSoundField(enum ZZFXSoundField field, int voice, i32 inc)
 {
     float incr = ZZ_GetSoundFieldIncrement(field);
-    float v = ZZ_GetSoundField(field);
+    float v = ZZ_GetSoundField(field, voice);
     ZZ_SetSoundField(
         field,
+        voice,
         v + (float)inc * incr
     );
 }
 
-float ZZ_GetSoundField(enum ZZFXSoundField field)
+float ZZ_GetSoundField(enum ZZFXSoundField field, int voice)
 {
     switch (field)
     {
-    case ZZFX_RANDOMNESS:      return gCurrentSound.randomness;
-    case ZZFX_ATTACK:          return gCurrentSound.attack;
-    case ZZFX_SUSTAIN:         return gCurrentSound.sustain;
-    case ZZFX_RELEASE:         return gCurrentSound.release;
-    case ZZFX_SHAPE_CURVE:     return gCurrentSound.shapeCurve;
-    case ZZFX_SLIDE:           return gCurrentSound.slide;
-    case ZZFX_DELTA_SLIDE:     return gCurrentSound.deltaSlide;
-    case ZZFX_PITCH_JUMP:      return gCurrentSound.pitchJump;
-    case ZZFX_PITCH_JUMP_TIME: return gCurrentSound.pitchJumpTime;
-    case ZZFX_REPEAT_TIME:     return gCurrentSound.repeatTime;
-    case ZZFX_NOISE:           return gCurrentSound.noise;
-    case ZZFX_MODULATION:      return gCurrentSound.modulation;
-    case ZZFX_BIT_CRUSH:       return gCurrentSound.bitCrush;
-    case ZZFX_DELAY:           return gCurrentSound.delay;
-    case ZZFX_SUSTAIN_VOLUME:  return gCurrentSound.sustainVolume;
-    case ZZFX_DECAY:           return gCurrentSound.decay;
-    case ZZFX_TREMOLO:         return gCurrentSound.tremolo;
-    case ZZFX_FILTER:          return gCurrentSound.filter;
+    case ZZFX_RANDOMNESS:      return gVoices[voice].randomness;
+    case ZZFX_ATTACK:          return gVoices[voice].attack;
+    case ZZFX_SUSTAIN:         return gVoices[voice].sustain;
+    case ZZFX_RELEASE:         return gVoices[voice].release;
+    case ZZFX_SHAPE_CURVE:     return gVoices[voice].shapeCurve;
+    case ZZFX_SLIDE:           return gVoices[voice].slide;
+    case ZZFX_DELTA_SLIDE:     return gVoices[voice].deltaSlide;
+    case ZZFX_PITCH_JUMP:      return gVoices[voice].pitchJump;
+    case ZZFX_PITCH_JUMP_TIME: return gVoices[voice].pitchJumpTime;
+    case ZZFX_REPEAT_TIME:     return gVoices[voice].repeatTime;
+    case ZZFX_NOISE:           return gVoices[voice].noise;
+    case ZZFX_MODULATION:      return gVoices[voice].modulation;
+    case ZZFX_BIT_CRUSH:       return gVoices[voice].bitCrush;
+    case ZZFX_DELAY:           return gVoices[voice].delay;
+    case ZZFX_SUSTAIN_VOLUME:  return gVoices[voice].sustainVolume;
+    case ZZFX_DECAY:           return gVoices[voice].decay;
+    case ZZFX_TREMOLO:         return gVoices[voice].tremolo;
+    case ZZFX_FILTER:          return gVoices[voice].filter;
     default:                   return 0.0f;
     }
 }
 
-void ZZ_SetSoundField(enum ZZFXSoundField field, float val)
+void ZZ_SetSoundField(enum ZZFXSoundField field, int voice, float val)
 {
     switch (field)
     {
-    case ZZFX_RANDOMNESS:      gCurrentSound.randomness     = val; break;
-    case ZZFX_ATTACK:          gCurrentSound.attack         = val; break;
-    case ZZFX_SUSTAIN:         gCurrentSound.sustain        = val; break;
-    case ZZFX_RELEASE:         gCurrentSound.release        = val; break;
-    case ZZFX_SHAPE_CURVE:     gCurrentSound.shapeCurve     = val; break;
-    case ZZFX_SLIDE:           gCurrentSound.slide          = val; break;
-    case ZZFX_DELTA_SLIDE:     gCurrentSound.deltaSlide     = val; break;
-    case ZZFX_PITCH_JUMP:      gCurrentSound.pitchJump      = val; break;
-    case ZZFX_PITCH_JUMP_TIME: gCurrentSound.pitchJumpTime  = val; break;
-    case ZZFX_REPEAT_TIME:     gCurrentSound.repeatTime     = val; break;
-    case ZZFX_NOISE:           gCurrentSound.noise          = val; break;
-    case ZZFX_MODULATION:      gCurrentSound.modulation     = val; break;
-    case ZZFX_BIT_CRUSH:       gCurrentSound.bitCrush       = val; break;
-    case ZZFX_DELAY:           gCurrentSound.delay          = val; break;
-    case ZZFX_SUSTAIN_VOLUME:  gCurrentSound.sustainVolume  = val; break;
-    case ZZFX_DECAY:           gCurrentSound.decay          = val; break;
-    case ZZFX_TREMOLO:         gCurrentSound.tremolo        = val; break;
-    case ZZFX_FILTER:          gCurrentSound.filter         = val; break;
+    case ZZFX_RANDOMNESS:      gVoices[voice].randomness     = val; break;
+    case ZZFX_ATTACK:          gVoices[voice].attack         = val; break;
+    case ZZFX_SUSTAIN:         gVoices[voice].sustain        = val; break;
+    case ZZFX_RELEASE:         gVoices[voice].release        = val; break;
+    case ZZFX_SHAPE_CURVE:     gVoices[voice].shapeCurve     = val; break;
+    case ZZFX_SLIDE:           gVoices[voice].slide          = val; break;
+    case ZZFX_DELTA_SLIDE:     gVoices[voice].deltaSlide     = val; break;
+    case ZZFX_PITCH_JUMP:      gVoices[voice].pitchJump      = val; break;
+    case ZZFX_PITCH_JUMP_TIME: gVoices[voice].pitchJumpTime  = val; break;
+    case ZZFX_REPEAT_TIME:     gVoices[voice].repeatTime     = val; break;
+    case ZZFX_NOISE:           gVoices[voice].noise          = val; break;
+    case ZZFX_MODULATION:      gVoices[voice].modulation     = val; break;
+    case ZZFX_BIT_CRUSH:       gVoices[voice].bitCrush       = val; break;
+    case ZZFX_DELAY:           gVoices[voice].delay          = val; break;
+    case ZZFX_SUSTAIN_VOLUME:  gVoices[voice].sustainVolume  = val; break;
+    case ZZFX_DECAY:           gVoices[voice].decay          = val; break;
+    case ZZFX_TREMOLO:         gVoices[voice].tremolo        = val; break;
+    case ZZFX_FILTER:          gVoices[voice].filter         = val; break;
     default: break;
     }
 }
-void ZZ_SetWaveform(enum Waveform waveform)
+void ZZ_SetWaveform(enum Waveform waveform, int voice)
 {
-    gCurrentSound.shape = waveform;
+    gVoices[voice].shape = waveform;
 }
 
-void ZZ_KnobIncrement(int knobNum, int incr)
+void ZZ_KnobIncrement(int knobNum, int incr, int voice)
 {
     enum ZZFXSoundField f = gKnobMappings.knobFields[knobNum];
-    ZZ_IncrementSoundField(f, incr);
+    ZZ_IncrementSoundField(f, voice, incr);
 }
 
 void ZZ_IncrementKnobMapping(int knobNum, int incr)
@@ -359,12 +364,12 @@ void ZZ_IncrementKnobMapping(int knobNum, int incr)
     gKnobMappings.knobFields[knobNum] = (enum ZZFXSoundField)v;
 }
 
-void ZZ_IncrementWaveformKnob(int incr)
+void ZZ_IncrementWaveformKnob(int incr, int voice)
 {
-    int v = (int)gCurrentSound.shape;
+    int v = (int)gVoices[voice].shape;
     v += incr;
     v = WrapIndex(v, (int)NumWaveforms);
-    gCurrentSound.shape = (enum Waveform)v;
+    gVoices[voice].shape = (enum Waveform)v;
 }
 
 const char* ZZ_GetSoundFieldName(enum ZZFXSoundField field)
@@ -398,9 +403,9 @@ enum ZZFXSoundField ZZ_GetKnobMappedField(int knobNum)
     return gKnobMappings.knobFields[knobNum];
 }
 
-const char* ZZ_GetCurrentWaveShapeName()
+const char* ZZ_GetCurrentWaveShapeName(int voice)
 {
-    switch(gCurrentSound.shape)
+    switch(gVoices[voice].shape)
     {
     case Sine:
         return "SIN";

@@ -5,13 +5,17 @@
 #include "Oscilloscope.h"
 #include "ZzfxSynth.h"
 #include "ZZApp.h"
+#include "lib.h"
+#include "ZZAppCommon.h"
+#include "lib.h"
 
 static int gLastIncrementedKnob = 0;
+static int gVoice = 0;
 
 static int UI_BlitZZFXState(int startY)
 {
     cv_begin(240, 240, C_BLACK);
-    const char* waveformName = ZZ_GetCurrentWaveShapeName();
+    const char* waveformName = ZZ_GetCurrentWaveShapeName(gVoice);
     int shapeTextW = text_w(&FONT_B, waveformName);
     const int topMarginY = 5;
     const int leftMarginX = 5;
@@ -30,12 +34,19 @@ static int UI_BlitZZFXState(int startY)
         C_HI
     );
 
+    char buf[16];
+    int_text(gVoice, buf);
+    int voicetextW = text_w(&FONT_B, "Voice: ");
+    int numW = text_w(&FONT_B, buf);
+    cv_text(240 - voicetextW - numW- rightMarginX, y + FONT_B.h, &FONT_B, "Voice: ", C_DIM);
+    cv_text(240 - numW- rightMarginX, y + FONT_B.h, &FONT_B, buf, C_DIM);
+
     /* the value of each knob */
     for(int i=0; i<4; i++)
     {
         char buf[16];
         enum ZZFXSoundField f = ZZ_GetKnobMappedField(i);
-        float val = ZZ_GetSoundField(f);
+        float val = ZZ_GetSoundField(f, gVoice);
         FloatToString(buf, val);
         const char* name = ZZ_GetSoundFieldName(f);
         cv_text(x, y, &FONT_B, name, gLastIncrementedKnob == i ? C_HI : C_DIM);
@@ -47,41 +58,6 @@ static int UI_BlitZZFXState(int startY)
     cv_blit(0, startY);
     return topMarginY + (FONT_B.h * 4);
 }
-
-static int UI_DrawOscilloscope(i32 startY)
-{
-    struct OscRenderableBuffer* pBuf = Osc_GetBuffer();
-    if(pBuf && !pBuf->bRendered)
-    {
-        Osc_ConvertToScreenLines(pBuf);
-        int x = 0;
-        int y = startY;
-        cv_begin(240, 240, C_BLACK);
-        for(int i = 0; i < OSCILLOSCOPE_VIEW_WIDTH; i++)
-        {
-            cv_line(
-                x, pBuf->data.lines[i].lineYStart[0] + startY,
-                x, pBuf->data.lines[i].lineYEnd[0] + startY,
-                RGB(0, 200, 72)
-            );
-            x++;
-        }
-        cv_blit(0, startY);
-        Osc_MarkBufferRead(pBuf);
-    }
-    else if(!pBuf)
-    {
-        cv_begin(240, 240, C_BLACK);
-        cv_line(
-            0, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
-            OSCILLOSCOPE_VIEW_WIDTH, startY + OSCILLOSCOPE_VIEW_HEIGHT / 2,
-            RGB(0, 200, 72)
-        );
-        cv_blit(0, startY);
-    }
-    return startY + OSCILLOSCOPE_VIEW_HEIGHT;
-}
-
 
 enum AppMode EditFX_Update(struct UI* pUI, settings_t* pSet)
 {
@@ -96,7 +72,7 @@ enum AppMode EditFX_Update(struct UI* pUI, settings_t* pSet)
                     Change the value of a parameter
                 */
                 int synthKnobIndex = i - EN_K1;
-                ZZ_KnobIncrement(synthKnobIndex, incr);
+                ZZ_KnobIncrement(synthKnobIndex, incr, gVoice);
                 gLastIncrementedKnob = synthKnobIndex;
                 pUI->redraw = 1;
             }
@@ -113,7 +89,13 @@ enum AppMode EditFX_Update(struct UI* pUI, settings_t* pSet)
                 /*
                     Change the waveform
                 */
-                ZZ_IncrementWaveformKnob(incr);
+                ZZ_IncrementWaveformKnob(incr, gVoice);
+                pUI->redraw = 1;
+            }
+            else if(i == EN_ALGO)
+            {
+                gVoice += incr;
+                gVoice = WrapIndex(gVoice, ZZ_NUM_VOICES);
                 pUI->redraw = 1;
             }
         }
@@ -134,9 +116,22 @@ enum AppMode EditFX_Input(struct UI* pUI, u32 keys, u32 btn, settings_t* pSet)
         if ((keys & bit) && !(pUI->keys & bit))
         {
             float freq = 440.0f * fm_exp2f((float)(note - 69) / 12.0f);
-            ZZ_Note(freq);
+            ZZ_Note(freq, gVoice);
         }
     }
+
+    for (int k = 0; k < NB; k++)  /* a button pressed: its name, and what it does here */
+    {
+        uint32_t bit = 1u << k;
+        if (!(btn & bit) || (pUI->btn & bit))
+            continue;
+        if (k == B_SEQ)
+        {
+            pUI->redraw = 1;
+            return Sequencer;
+        }
+    }
+    plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
     return EditFx;
 }
 

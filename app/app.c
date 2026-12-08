@@ -12,6 +12,7 @@
 #include "ZZApp.c"
 #include "Samples.c"
 #include "Oscilloscope.c"
+#include "ZZAppCommon.c"
 #include "Pool.c"
 #include "ZzFXSynth.c"
 #include "lib.h"
@@ -19,7 +20,7 @@
 #define SET_MAGIC 0x54504C31u            /* "TPL1": the settings record; another magic loads defaults */
 
 static settings_t set;
-static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
+uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 
 #define KiB 1024
 #define NOTE_POOL_SIZE (KiB * 5)
@@ -345,7 +346,7 @@ static void input(void)
     ui.keys = keys;
     ui.btn = btn;
     plat_glow(1);                            /* the unlit buttons glow, readable in the dark */
-    plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
+    //plat_leds(btn | (set_dirty ? 1u << B_SAVE : 0u), keys);
 
 }
 
@@ -430,6 +431,11 @@ void app_file_changed(uint32_t obj)      /* the computer replaced the settings: 
     settings_load();
     set_dirty = 0;
     ui.redraw = 1;
+}
+
+void app_tick(void)
+{
+    ZZ_1MsTick(&ui, &set);
 }
 
 #ifdef PLAT_HOST

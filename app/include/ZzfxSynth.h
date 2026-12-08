@@ -6,11 +6,16 @@
 
 struct ZZFXSound;
 
+/*
+    the number of editable voice slots
+*/
+#define ZZ_NUM_VOICES 4
+
 void ZZ_Init(u8* memory, size_t size);
 
 void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12);
 
-void ZZ_Note(float frequency);
+void ZZ_Note(float frequency, int voice);
 
 void ZZ_Sample(int sampleNum);
 
@@ -41,25 +46,25 @@ float ZZ_GetSoundFieldIncrement(enum ZZFXSoundField field);
 
 void ZZ_SetSoundFieldIncrement(enum ZZFXSoundField field, float v);
 
-void ZZ_IncrementSoundField(enum ZZFXSoundField field, i32 inc);
+void ZZ_IncrementSoundField(enum ZZFXSoundField field, int voice, i32 inc);
 
-void ZZ_SetSoundField(enum ZZFXSoundField field, float val);
+void ZZ_SetSoundField(enum ZZFXSoundField field, int voice, float val);
 
-float ZZ_GetSoundField(enum ZZFXSoundField field);
+float ZZ_GetSoundField(enum ZZFXSoundField field, int voice);
 
-void ZZ_SetWaveform(enum Waveform waveform);
+void ZZ_SetWaveform(enum Waveform waveform, int voice);
 
-void ZZ_KnobIncrement(int knobNum, int incr);
+void ZZ_KnobIncrement(int knobNum, int incr, int voice);
 
 void ZZ_IncrementKnobMapping(int knobNum, int incr);
 
-void ZZ_IncrementWaveformKnob(int incr);
+void ZZ_IncrementWaveformKnob(int incr, int voice);
 
 enum ZZFXSoundField ZZ_GetKnobMappedField(int knobNum);
 
 const char* ZZ_GetSoundFieldName(enum ZZFXSoundField field);
 
-const char* ZZ_GetCurrentWaveShapeName();
+const char* ZZ_GetCurrentWaveShapeName(int voice);
 
 #define ZZ_LONGEST_SOUND_FIELD_NAME "Pitch Jump T"
 

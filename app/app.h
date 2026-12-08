@@ -11,6 +11,7 @@
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 #define APP_BTDEV                        /* Bluetooth MIDI devices (lib/btdev.h) */
+#define APP_TICK                         /* 1KHz timer */
 #define APP_BLE_AT_BOOT (!template_ble_off())   /* Bluetooth at power-on: as the player left it (REC held) */
 int template_ble_off(void);
 
@@ -61,3 +62,4 @@ typedef struct settings_t {
 } settings_t;
 
 
+extern uint8_t set_dirty;

@@ -66,3 +66,9 @@ void FloatToString(char* buffer, float value)
 
     *p = '\0';
 }
+
+int WrapIndex(int v, int n)
+{
+    v %= n;
+    return v < 0 ? v + n : v;
+}

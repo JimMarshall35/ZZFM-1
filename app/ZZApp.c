@@ -13,7 +13,7 @@ void ZZ_Update(struct UI* pUI, settings_t* pSet)
         gAppMode = EditFX_Update(pUI, pSet);
         break;
     case Sequencer:
-        gAppMode = EditFX_Update(pUI, pSet);
+        gAppMode = Sequencer_Update(pUI, pSet);
         break;
     }
 }
