@@ -100,9 +100,9 @@ static Note* gNoteListHead = NULL;
 static Note* gNoteListTail = NULL;
 
 
-void ZZ_Init(u8* memory, size_t size)
+void ZZ_Init(u8* memory, int size)
 {
-    size_t num_notes = size / sizeof(Note);
+    int num_notes = size / sizeof(Note);
     PoolInit(&gNotePool, memory, sizeof(Note), num_notes);
     Osc_Init();
 }

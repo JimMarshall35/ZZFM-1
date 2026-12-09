@@ -11,7 +11,7 @@ struct ZZFXSound;
 */
 #define ZZ_NUM_VOICES 4
 
-void ZZ_Init(u8* memory, size_t size);
+void ZZ_Init(u8* memory, int size);
 
 void ZZ_Render(int32_t *lr, uint32_t n, uint32_t master_q12);
 
